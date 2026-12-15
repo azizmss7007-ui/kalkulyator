@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kamera arxivi kalkulyatori</title>
+<meta name="claude:search" content="Kalkulyator videokuzatuv kameralari yozuvi disk (HDD) ga necha kun sig'ishini hisoblaydi. Kameralar soni, ruxsati (MP), kodek (H.264, H.265, H.265+), FPS va yozish rejimini tanlab, arxiv kunlarini va kerakli disk hajmini ko'rsatadi. To'q ko'k rangli mobilga mos sahifa, Hikvision/NVR arxiv kalkulyatoriga o'xshash.">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#081226);--card:light-dark(#fff,#0f1d3a);--ink:light-dark(#0b1630,#e8eefc);--mut:light-dark(#5a6684,#9aa8c7);--line:light-dark(#dbe2f0,#22335a);--navy:#0a2a6b;--deep:#061a45;--acc:#ffc21a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+</style>
+</head>
+<body>
+<style>
+header{background:linear-gradient(160deg,var(--navy),var(--deep));color:#fff;padding:20px 0 28px}
+.brand{font-weight:800;font-size:14px;opacity:.85;display:flex;align-items:center;gap:8px}
+.brand svg{flex:none}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.08;margin:10px 0 18px;font-weight:800}
+.res{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+.big{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:18px}
+.big .n{font-size:clamp(52px,14vw,88px);font-weight:800;line-height:1;color:var(--acc)}
+.big .n small{font-size:.35em;color:#fff;margin-left:6px}
+.big p{margin:6px 0 0;opacity:.85;font-size:14px}
+.side{display:grid;gap:10px}
+.side div{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 14px}
+.side b{display:block;font-size:20px}
+.side span{font-size:13px;opacity:.8}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.15);margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:6px;width:0;transition:width .3s}
+@media(max-width:560px){.res{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}}
+</style>
+<header>
+<div class="wrap">
+<div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffc21a" stroke-width="2"><path d="M3 7h13l4 3-4 3H3z"/><circle cx="7" cy="10" r="1.5"/><path d="M9 13v5H5"/></svg>Max Security Systems</div>
+<h1>Kamera arxivi necha kunga yetadi?</h1>
+<div class="res">
+<div class="big"><div class="n" id="days">–</div><p id="daysTxt">Kameralar va diskni tanlang</p><div class="bar"><i id="barI"></i></div></div>
+<div class="side">
+<div><b id="mbps">–</b><span>Umumiy oqim</span></div>
+<div><b id="perDay">–</b><span>1 kunda yoziladi</span></div>
+<div><b id="cap">–</b><span>Disk (foydali hajm)</span></div>
+</div>
+</div>
+</div>
+</header>
+
+<style>
+main{padding:20px 0 40px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
+h2{font-size:20px;margin:0 0 4px;font-weight:800}
+.hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px;font-weight:600}
+select,input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
+select:focus,input:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.grp{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1fr) 90px 44px;gap:8px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.grp:first-child{border-top:0;padding-top:0}
+.grp .kb{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.grp .kb input{display:inline-block;width:120px;min-height:36px;margin-left:6px}
+.del{min-height:44px;border:1px solid var(--line);border-radius:12px;background:transparent;cursor:pointer;font-size:20px;line-height:1}
+.add,.btn{min-height:44px;border:0;border-radius:12px;padding:0 16px;background:var(--navy);color:#fff;font-weight:700;cursor:pointer}
+.add{background:transparent;color:var(--ink);border:2px dashed var(--line);width:100%;margin-top:10px}
+@media(max-width:560px){.grp{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.grp .f-res{grid-column:1/-1;order:-1}.grp .f-fps{grid-column:auto}}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+</style>
+<main class="wrap">
+<section>
+<h2>1. Kameralar</h2>
+<p class="hint">Har xil kameralar bo'lsa, guruh qo'shing (masalan, 4 ta 2MP + 2 ta 4MP).</p>
+<div id="groups"></div>
+<button class="add" id="addG">+ Kamera guruhi qo'shish</button>
+</section>
+
+<section>
+<h2>2. Yozish rejimi</h2>
+<p class="hint">Harakat bo'yicha yozishda arxiv ancha uzoqqa yetadi.</p>
+<div class="chips" id="modes"></div>
+</section>
+
+<section>
+<h2>3. Disk (HDD)</h2>
+<p class="hint">Registratordagi disklar soni va hajmi. Foydali hajm ≈ 93% (formatlashdan keyin).</p>
+<div class="row">
+<div><label for="hddN">Disklar soni</label><select id="hddN"></select></div>
+<div><label for="hddTB">Bitta disk hajmi</label><select id="hddTB"></select></div>
+</div>
+</section>
+
+<section>
+<h2>Teskari hisob: qancha disk kerak?</h2>
+<p class="hint">Mijoz "arxiv N kun saqlansin" desa — kerakli hajmni ko'rsatadi.</p>
+<div class="row">
+<div><label for="need">Kerakli arxiv (kun)</label><input id="need" type="number" min="1" inputmode="numeric" value="30"></div>
+<div><label>Kerakli hajm</label><div id="needOut" style="font-size:26px;font-weight:800;padding-top:4px">–</div></div>
+</div>
+<p class="hint" id="needHdd" style="margin-top:10px"></p>
+</section>
+
+<section>
+<h2>Mijozga yuborish</h2>
+<p class="hint">Hisobni matn ko'rinishida nusxalab, Telegramga joylang.</p>
+<button class="btn" id="share">Telegramda ulashish</button> <button class="btn" id="copy" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Nusxalash</button> <span id="copied" class="hint"></span>
+</section>
+<p class="hint">Bitreyt qiymatlari 25 FPS dagi o'rtacha ko'rsatkichlar (Hikvision/Ezviz tavsiyalariga yaqin). Real arxiv sahna harakati, tun/kun va sozlamalarga qarab ±20% farq qilishi mumkin.</p>
+<p class="hint">Max Security Systems · +998 95 505 00 03 · Telegram @MSS_0003</p>
+</main>
+
+<script>
+{
+const RES=[['1MP (720p)',2048],['2MP (1080p)',4096],['3MP',5120],['4MP',6144],['5MP',8192],['6MP',10240],['8MP (4K)',12288],['Qo\'lda (Kbps)',0]];
+const COD=[['H.264',1],['H.265',.5],['H.265+',.3]];
+const FPS=[25,20,15,12,10,8,6];
+const MODES=[['Doimiy (24 soat)',1],['Harakat: kam (20%)',.2],['Harakat: o\'rtacha (40%)',.4],['Harakat: ko\'p (60%)',.6]];
+const TBS=[.5,1,2,3,4,6,8,10,12,14,16];
+const $=id=>document.getElementById(id);
+let st={g:[{n:4,r:1,c:1,f:25,k:4096}],m:0,hn:1,tb:2,need:30};
+try{const s=JSON.parse(localStorage.getItem('mss-calc'));if(s&&s.g)st=s}catch(e){}
+const save=()=>{try{localStorage.setItem('mss-calc',JSON.stringify(st))}catch(e){}};
+const opt=(arr,sel,fn)=>arr.map((a,i)=>`<option value="${i}"${i==sel?' selected':''}>${fn(a)}</option>`).join('');
+const kbps=g=>{const base=g.r==RES.length-1?(+g.k||0):RES[g.r][1]*COD[g.c][1]*(0.3+0.7*g.f/25);return base*g.n};
+const fmtTB=b=>b>=1e12?(b/1e12).toFixed(2)+' TB':(b/1e9).toFixed(0)+' GB';
+
+function drawGroups(){
+ $('groups').innerHTML=st.g.map((g,i)=>`<div class="grp" data-i="${i}">
+ <div><label>Soni</label><input type="number" min="1" inputmode="numeric" data-k="n" value="${g.n}"></div>
+ <div class="f-res"><label>Ruxsat</label><select data-k="r">${opt(RES,g.r,a=>a[0])}</select></div>
+ <div><label>Kodek</label><select data-k="c">${opt(COD,g.c,a=>a[0])}</select></div>
+ <div class="f-fps"><label>FPS</label><select data-k="f">${FPS.map(f=>`<option${f==g.f?' selected':''}>${f}</option>`).join('')}</select></div>
+ <button class="del" data-del="${i}" aria-label="O'chirish"${st.g.length<2?' disabled':''}>×</button>
+ ${g.r==RES.length-1?`<div class="kb">Bitta kamera bitreyti, Kbps:<input type="number" min="0" data-k="k" value="${g.k}"></div>`:''}
+ </div>`).join('');
+}
+function drawStatic(){
+ $('modes').innerHTML=MODES.map((m,i)=>`<button data-m="${i}" aria-pressed="${i==st.m-1+1&&false}">${m[0]}</button>`).join('');
+ $('hddN').innerHTML=[1,2,3,4,6,8].map(n=>`<option${n==st.hn?' selected':''}>${n}</option>`).join('');
+ $('hddTB').innerHTML=TBS.map(t=>`<option value="${t}"${t==st.tb?' selected':''}>${t<1?'500 GB':t+' TB'}</option>`).join('');
+ $('need').value=st.need;
+}
+function calc(){
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==st.m));
+ const k=st.g.reduce((s,g)=>s+kbps(g),0);
+ const act=MODES[st.m][1];
+ const perDay=k*1000/8*86400*act;
+ const cap=st.hn*st.tb*1e12*0.93;
+ const d=perDay?cap/perDay:0;
+ const cams=st.g.reduce((s,g)=>s+(+g.n||0),0);
+ $('days').innerHTML=perDay?`${d>=10?Math.floor(d):d.toFixed(1)}<small>kun</small>`:'–';
+ $('daysTxt').textContent=perDay?`${cams} ta kamera · ${MODES[st.m][0].toLowerCase()} · ${st.hn}×${st.tb<1?'500 GB':st.tb+' TB'}`:'Kameralar va diskni tanlang';
+ $('barI').style.width=Math.min(100,d/60*100)+'%';
+ $('mbps').textContent=(k/1024).toFixed(1)+' Mbit/s';
+ $('perDay').textContent=perDay?fmtTB(perDay):'–';
+ $('cap').textContent=fmtTB(cap);
+ const need=perDay*st.need/0.93;
+ $('needOut').textContent=perDay?fmtTB(need):'–';
+ const fit=TBS.find(t=>t*1e12>=need);
+ $('needHdd').textContent=!perDay?'':fit?`Tavsiya: 1 ta ${fit<1?'500 GB':fit+' TB'} disk (yoki undan katta).`:`Tavsiya: ${Math.ceil(need/16e12)} ta 16 TB disk (ko'p diskli registrator kerak).`;
+ st._t=`📹 Arxiv hisobi — Max Security Systems\nKameralar: ${st.g.map(g=>`${g.n} ta ${RES[g.r][0]} ${COD[g.c][0]} ${g.f}fps`).join(' + ')}\nYozish: ${MODES[st.m][0]}\nDisk: ${st.hn} × ${st.tb<1?'500 GB':st.tb+' TB'}\n➡️ Arxiv: taxminan ${d>=10?Math.floor(d):d.toFixed(1)} kun\n📞 +998 95 505 00 03 · @MSS_0003`;
+ save();
+}
+$('groups').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;const g=st.g[el.closest('.grp').dataset.i];g[k]=+el.value;if(k=='r')drawGroups();calc()});
+$('groups').addEventListener('click',e=>{const i=e.target.dataset.del;if(i==null)return;st.g.splice(i,1);drawGroups();calc()});
+$('addG').onclick=()=>{st.g.push({n:2,r:3,c:1,f:25,k:6144});drawGroups();calc()};
+$('modes').onclick=e=>{const m=e.target.dataset.m;if(m==null)return;st.m=+m;calc()};
+$('hddN').onchange=e=>{st.hn=+e.target.value;calc()};
+$('hddTB').onchange=e=>{st.tb=+e.target.value;calc()};
+$('need').oninput=e=>{st.need=Math.max(1,+e.target.value||1);calc()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(st._t);$('copied').textContent='Nusxalandi ✓'}catch(e){$('copied').textContent='Nusxalab bo\'lmadi'}};
+const tg=window.Telegram&&Telegram.WebApp;
+if(tg){try{tg.ready();tg.expand()}catch(e){}}
+$('share').onclick=()=>{const u='https://t.me/share/url?url='+encodeURIComponent('https://t.me/MaxArxivBot/arxiv')+'&text='+encodeURIComponent(st._t);if(tg&&tg.openTelegramLink)tg.openTelegramLink(u);else location.href=u};
+if(st.m==null)st.m=0;
+drawStatic();drawGroups();calc();
+}
+</script>
+</body>
+</html>
